@@ -1,0 +1,23 @@
+version: "3.9"
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-troque-esta-chave-em-producao}
+      - MOCK_API_URL=http://mock_api:5001/agendamentos
+      - DATABASE_PATH=/app/data/agenda.db
+    volumes:
+      - agenda_data:/app/data
+    depends_on:
+      - mock_api
+
+  mock_api:
+    build: ./mock_api
+    ports:
+      - "5001:5001"
+
+volumes:
+  agenda_data:

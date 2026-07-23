@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Login - Agenda Médica{% endblock %}
+{% block content %}
+<div class="login-box">
+    <h1>Agenda Médica</h1>
+    <p class="subtitle">Faça login para acessar os agendamentos</p>
+
+    {% if erro %}
+        <div class="alerta alerta-erro">{{ erro }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('routes.login') }}">
+        <label for="identificador">Usuário ou e-mail</label>
+        <input type="text" id="identificador" name="identificador" required autofocus>
+
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" name="senha" required>
+
+        <button type="submit">Entrar</button>
+    </form>
+
+    <p class="dica">Usuário de teste: <strong>admin</strong> / senha: <strong>admin123</strong></p>
+</div>
+{% endblock %}

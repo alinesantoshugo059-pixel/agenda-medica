@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Agenda Médica{% endblock %}
+
+{% block head %}
+<link href="https://unpkg.com/tabulator-tables@5.6.1/dist/css/tabulator.min.css" rel="stylesheet">
+<script type="text/javascript" src="https://unpkg.com/tabulator-tables@5.6.1/dist/js/tabulator.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="topo">
+    <h1>Agenda Médica</h1>
+    <div class="usuario-info">
+        Olá, <strong>{{ username }}</strong> —
+        <a href="{{ url_for('routes.logout') }}">Sair</a>
+    </div>
+</div>
+
+<div class="busca">
+    <input type="text" id="campo-busca" placeholder="Buscar por paciente, CPF ou médico...">
+    <button id="btn-limpar-busca">Limpar</button>
+</div>
+
+<div id="mensagem-status" class="alerta" style="display:none;"></div>
+
+<div id="tabela-agendamentos"></div>
+
+<script>
+function mostrarMensagem(texto, tipo) {
+    const el = document.getElementById("mensagem-status");
+    el.textContent = texto;
+    el.className = "alerta alerta-" + tipo;
+    el.style.display = "block";
+}
+
+function esconderMensagem() {
+    const el = document.getElementById("mensagem-status");
+    el.style.display = "none";
+}
+
+const table = new Tabulator("#tabela-agendamentos", {
+    layout: "fitColumns",
+    placeholder: "Nenhum agendamento encontrado.",
+    columns: [
+        { title: "Paciente", field: "paciente" },
+        { title: "CPF", field: "cpf" },
+        { title: "Médico", field: "medico" },
+        { title: "Especialidade", field: "especialidade" },
+        { title: "Data", field: "data" },
+        { title: "Horário", field: "horario" },
+        { title: "Convênio", field: "convenio" },
+        { title: "Status", field: "status" },
+    ],
+});
+
+async function carregarAgendamentos() {
+    esconderMensagem();
+    try {
+        const resposta = await fetch("/api/agendamentos");
+
+        if (resposta.status === 401) {
+            window.location.href = "/";
+            return;
+        }
+
+        if (!resposta.ok) {
+            const erro = await resposta.json().catch(() => ({}));
+            mostrarMensagem(
+                erro.erro || "Não foi possível carregar os agendamentos.",
+                "erro"
+            );
+            table.setData([]);
+            return;
+        }
+
+        const dados = await resposta.json();
+
+        if (!Array.isArray(dados) || dados.length === 0) {
+            table.setData([]);
+            mostrarMensagem("Nenhum agendamento disponível no momento.", "info");
+            return;
+        }
+
+        table.setData(dados);
+    } catch (e) {
+        mostrarMensagem(
+            "Erro de comunicação com o servidor. Tente novamente.",
+            "erro"
+        );
+        table.setData([]);
+    }
+}
+
+document.getElementById("campo-busca").addEventListener("input", function (e) {
+    const termo = e.target.value.trim();
+    if (!termo) {
+        table.clearFilter();
+        return;
+    }
+    table.setFilter([
+        [
+            { field: "paciente", type: "like", value: termo },
+            { field: "cpf", type: "like", value: termo },
+            { field: "medico", type: "like", value: termo },
+        ],
+    ]);
+});
+
+document.getElementById("btn-limpar-busca").addEventListener("click", function () {
+    document.getElementById("campo-busca").value = "";
+    table.clearFilter();
+});
+
+carregarAgendamentos();
+</script>
+{% endblock %}
